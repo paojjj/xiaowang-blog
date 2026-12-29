@@ -43,69 +43,11 @@ const works = [
 ];
 
 
-function RssPage() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [cat, setCat] = useState('全部');
-
-  const load = async () => {
-    setLoading(true); setError('');
-    try {
-      const res = await fetch('/.netlify/functions/rss');
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || '加载失败');
-      setData(json);
-    } catch (e) { setError(e.message); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const cats = data ? ['全部', ...new Set(data.items.map((i) => i.category))] : [];
-  const shown = data ? data.items.filter((i) => cat === '全部' || i.category === cat) : [];
-  return (
-    <section className="section">
-      <div className="section-head">
-        <h2>我的 RSS 订阅</h2>
-        <button className="tag" onClick={load} disabled={loading}>
-          {loading ? '刷新中…' : '刷新'}
-        </button>
-      </div>
-      {error && <p className="rss-error">{error}</p>}
-      {!data && !error && <p className="empty">正在抓取订阅…</p>}
-      {data && (
-        <>
-          <div className="tags">
-            {cats.map((c) => (
-              <button key={c} className={c === cat ? 'tag active' : 'tag'} onClick={() => setCat(c)}>{c}</button>
-            ))}
-          </div>
-          {data.failed.length > 0 && <p className="empty">这次没抓到的源：{data.failed.join('、')}</p>}
-          <div className="rss-list">
-            {shown.map((item, i) => (
-              <article key={i} className="rss-item">
-                <div className="card-meta">
-                  <span className="chip">{item.source}</span>
-                  <time>{item.date ? new Date(item.date).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</time>
-                </div>
-                <h3><a href={item.link} target="_blank" rel="noreferrer">{item.title}</a></h3>
-                {item.summary && <p>{item.summary}</p>}
-              </article>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
 function App() {
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark');
   const [query, setQuery] = useState('');
   const [tag, setTag] = useState('全部');
   const [open, setOpen] = useState(null);
-  const [page, setPage] = useState(() => (location.hash === '#rss' ? 'rss' : 'home'));
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -132,19 +74,17 @@ function App() {
   return (
     <div className="page-shell">
       <header className="topbar">
-        <a className="logo" href="#" onClick={() => setPage('home')}>小王的博客</a>
+        <a className="logo" href="#">小王的博客</a>
         <nav>
           <a href="#blog">文章</a>
           <a href="#works">作品</a>
           <a href="#about">关于</a>
-          <a href="#rss" onClick={() => setPage('rss')}>RSS</a>
           <button className="theme-btn" onClick={() => setDark(!dark)} aria-label="切换深浅色">
             {dark ? '☀️' : '🌙'}
           </button>
         </nav>
       </header>
 
-      {page === 'rss' ? <RssPage /> : (<>
       <section className="hero">
         <p className="eyebrow">XIAOWANG'S BLOG</p>
         <h1>记录生活的点滴</h1>
@@ -211,7 +151,6 @@ function App() {
           <p>喜欢晨跑、咖啡和短途旅行。这里是独属于小王的空间，记录生活故事与作品，慢慢写，慢慢更新。</p>
         </section>
       </main>
-      </>)}
 
       <footer className="footer">
         <p>小王的博客 · 记录生活的点滴 · {new Date().getFullYear()}</p>
